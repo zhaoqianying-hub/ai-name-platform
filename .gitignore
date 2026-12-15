@@ -11,3 +11,6 @@ node_modules/
 # 日志
 npm-debug.log*
 *.log
+
+# 工具临时文件
+.tmp-tool-results/
