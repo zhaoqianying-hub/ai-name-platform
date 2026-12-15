@@ -41,6 +41,15 @@ create policy "anon can read name_history"
   using (true);
 */
 
+
+-- ============================================================
+-- 授权（关键！Supabase 默认不让 anon 角色访问新建表）
+-- 只关 RLS 还不够，必须显式 grant，否则报 permission denied for table name_history
+-- ============================================================
+grant usage on schema public to anon;
+grant select, insert on table name_history to anon;
+grant usage, select on all sequences in schema public to anon;
+
 -- ============================================================
 -- 自检
 -- ============================================================
