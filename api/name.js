@@ -13,9 +13,12 @@ const { createClient } = require('@supabase/supabase-js');
 const modelConfigMap = {
   doubao: {
     label: '豆包（火山方舟）',
-    baseURL: 'https://ark.cn-beijing.volces.com/api/v1',
+    // 方舟现在统一走 v3；文档里的 /api/v1 已不可用于 chat/completions
+    baseURL: 'https://ark.cn-beijing.volces.com/api/v3',
     apiKeyEnv: 'DOUBAO_API_KEY',
-    model: process.env.DOUBAO_MODEL || 'doubao-seed-1-6-250615',
+    model: process.env.DOUBAO_MODEL || 'doubao-seed-2-2-turbo-261215',
+    // Seed 2.x 是思考模型，起名场景关掉深度思考，只保留正文，响应更快更省额度
+    extraBody: { thinking: { type: 'disabled' } },
   },
   deepseek: {
     label: 'DeepSeek',
@@ -167,6 +170,7 @@ module.exports = async function handler(req, res) {
         messages: buildMessages(requirement, style),
         stream: true,
         temperature: 1.0,
+        ...(config.extraBody || {}),
       }),
     });
 
