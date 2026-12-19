@@ -225,13 +225,30 @@ module.exports = async function handler(req, res) {
     let saveError = null;
     const supabase = getSupabase();
     if (supabase && fullText.trim()) {
-      const { error } = await supabase.from('name_history').insert({
-        user_requirement: requirement,
-        name_result: fullText,
-        model_name: `${config.label} / ${config.model}`,
-      });
-      if (error) saveError = error.message;
-      else saved = true;
+      // 长连接流式请求结束后偶发连接被回收，写入失败重试三次
+      let lastErr = null;
+      for (let attempt = 1; attempt <= 3 && !saved; attempt++) {
+        try {
+          const { error } = await supabase.from('name_history').insert({
+            user_requirement: requirement,
+            name_result: fullText,
+            model_name: `${config.label} / ${config.model}`,
+          });
+          if (error) lastErr = error;
+          else {
+            saved = true;
+            lastErr = null;
+          }
+        } catch (e) {
+          lastErr = e;
+          console.error('[supabase insert]', e && e.stack ? e.stack : e);
+        }
+        if (!saved) await new Promise((r) => setTimeout(r, 400 * attempt));
+      }
+      if (!saved && lastErr) {
+        const cause = lastErr.cause ? lastErr.cause.code || lastErr.cause.message : '';
+        saveError = `${lastErr.message || lastErr}${cause ? ` / ${cause}` : ''}`;
+      }
     } else if (!supabase) {
       saveError = 'Supabase 环境变量未配置，本次结果未入库';
     }
